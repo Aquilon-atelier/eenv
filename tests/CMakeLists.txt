@@ -14,16 +14,8 @@
 # limitations under the License.
 #
 
-add_executable(${PROJECT_NAME}_tests
-    test_${PROJECT_NAME}.cpp
-)
+add_subdirectory(unit)
 
-target_link_libraries(${PROJECT_NAME}_tests
-    PRIVATE
-        ${PROJECT_NAMESPACE}::${PROJECT_NAME}
-        GTest::gtest_main
-)
-
-apply_project_warnings(${PROJECT_NAME}_tests)
-
-gtest_discover_tests(${PROJECT_NAME}_tests)
+if(EENV_BUILD_STRESS_TESTS)
+    add_subdirectory(stress)
+endif()
