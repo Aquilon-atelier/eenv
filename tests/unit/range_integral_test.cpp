@@ -16,8 +16,8 @@
 
 #include <gtest/gtest.h>
 
-#include <limits>
 #include <bit>
+#include <limits>
 
 #include "eenv/constraints.hpp"
 
@@ -30,17 +30,10 @@ TEST(RangeInt, BoundariesAccepted) {
     EXPECT_NO_THROW(IntRange_1{0});
     EXPECT_NO_THROW(IntRange_1{10});
     EXPECT_NO_THROW(IntRange_2{-1});
-    EXPECT_NO_THROW(IntRange_2{0}); 
-    EXPECT_NO_THROW(IntRange_2{1}); 
+    EXPECT_NO_THROW(IntRange_2{0});
+    EXPECT_NO_THROW(IntRange_2{1});
     EXPECT_THROW(IntRange_2{2}, eenv::ConversionError);
     EXPECT_THROW(IntRange_2{-2}, eenv::ConversionError);
 }
 
-
-TEST(RangeInt, NegativeZeroAcceptedAsZero) {
-    EXPECT_NO_THROW(IntRange_1{-0});
-}
-
-// Compile-time: bool must be rejected
-// static_assert(!requires { typename eenv::Range<bool, false, true>; });
-
+TEST(RangeInt, NegativeZeroAcceptedAsZero) { EXPECT_NO_THROW(IntRange_1{-0}); }
