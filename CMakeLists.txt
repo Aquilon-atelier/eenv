@@ -63,6 +63,22 @@ target_include_directories(eenv INTERFACE
     $<INSTALL_INTERFACE:include>
 )
 
+# Public headers. Only the files listed here are installed.
+target_sources(eenv INTERFACE
+    FILE_SET HEADERS
+    BASE_DIRS include
+    FILES
+        include/eenv/annotations.hpp
+        include/eenv/constraints.hpp
+        include/eenv/convert.hpp
+        include/eenv/eenv.hpp
+        include/eenv/env_file.hpp
+        include/eenv/errors.hpp
+        include/eenv/optional.hpp
+        include/eenv/secret.hpp
+        include/eenv/settings.hpp
+)
+
 target_compile_options(eenv INTERFACE
     -std=c++26
     -freflection
@@ -75,7 +91,6 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
 )
 
 apply_project_compiler_options(${PROJECT_NAME})
-apply_project_warnings(${PROJECT_NAME})
 
 # --- Subdirectories ------------------------------------------------------------
 if(${PROJECT_NAME_UPPER}_BUILD_EXAMPLES)
@@ -92,8 +107,3 @@ endif()
 
 include(cmake/Install.cmake)
 include(cmake/Packaging.cmake)
-
-install(
-    DIRECTORY include/
-    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
-)
