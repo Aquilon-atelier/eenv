@@ -30,11 +30,14 @@
 #include <algorithm>
 #include <charconv>
 #include <concepts>
+#include <cstddef>
 #include <filesystem>
+#include <meta>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <type_traits>
 
 #include "eenv/errors.hpp"
 
@@ -52,6 +55,29 @@ constexpr std::string to_chars_string(long long value) {
     auto res = std::to_chars(buf, buf + sizeof(buf), value);
     return std::string(buf, res.ptr);
 }
+
+namespace detail {
+
+// ASCII case-insensitive comparison, independent of the locale.
+inline bool equals_ignoring_case(std::string_view lhs, std::string_view rhs) {
+    const auto lower = [](char c) { return (c >= 'A' && c <= 'Z') ? static_cast<char>(c - 'A' + 'a') : c; };
+    if (lhs.size() != rhs.size()) {
+        return false;
+    }
+    for (std::size_t i = 0; i < lhs.size(); ++i) {
+        if (lower(lhs[i]) != lower(rhs[i])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// A scoped enumeration with at least one enumerator. std::byte has none and is
+// therefore excluded.
+template <typename T>
+concept NamedEnum = std::is_scoped_enum_v<T> && !std::meta::enumerators_of(^^T).empty();
+
+} // namespace detail
 
 // Primary template: intentionally undefined. Specialize for each
 // supported field type.
@@ -121,6 +147,40 @@ template <> struct Converter<bool> {
 template <> struct Converter<std::filesystem::path> {
     static std::filesystem::path convert([[maybe_unused]] std::string_view field, std::string_view raw) {
         return std::filesystem::path(std::string(raw));
+    }
+};
+
+// Scoped enumerations are read by enumerator name. The name matching exactly
+// wins; otherwise the case is ignored, provided that all the names matching this
+// way denote the same value. Numeric values are not accepted.
+template <detail::NamedEnum T> struct Converter<T> {
+    static T convert([[maybe_unused]] std::string_view field, std::string_view raw) {
+        static constexpr auto enumerators = std::define_static_array(std::meta::enumerators_of(^^T));
+
+        std::optional<T> match;
+        bool ambiguous = false;
+        std::string expected;
+
+        template for (constexpr auto enumerator : enumerators) {
+            constexpr std::string_view name = std::meta::identifier_of(enumerator);
+            if (raw == name) {
+                return [:enumerator:];
+            }
+            if (detail::equals_ignoring_case(raw, name)) {
+                ambiguous = ambiguous || (match && *match != [:enumerator:]);
+                match = [:enumerator:];
+            }
+            if (!expected.empty()) {
+                expected += ", ";
+            }
+            expected += name;
+        }
+
+        if (match && !ambiguous) {
+            return *match;
+        }
+        throw ConversionError("cannot convert '" + std::string(raw) + "' to " +
+                              std::string(std::meta::identifier_of(^^T)) + ", expected one of: " + expected);
     }
 };
 

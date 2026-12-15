@@ -35,6 +35,7 @@ The result is a valid instance of Settings.
 ### Type-safe
 
 Environment variables are converted directly into typed C++ values.  
+Scoped enumerations are read by enumerator name, without any registration.  
 The user never handles strings, instead, he receive directly a ```Settings``` object.  
 
 ### Declarative
