@@ -9,6 +9,7 @@ and this project adheres to Semantic Versioning.
 
 ### Added
 
+- Scoped enumerations are read by enumerator name.
 - Optional `eenv/env_file.hpp`: `from_env<T>(eenv::EnvFile{path})` reads from a
   file the variables absent from the environment.
 
