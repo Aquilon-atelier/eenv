@@ -28,6 +28,7 @@ add_executable(${PROJECT_NAME}_unit_tests
     secret_redaction_test.cpp
     env_file_test.cpp
     converter_enum_test.cpp
+    converter_duration_test.cpp
 )
 
 target_link_libraries(${PROJECT_NAME}_unit_tests
