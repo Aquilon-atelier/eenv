@@ -55,6 +55,21 @@ target_link_libraries(my_application
 )
 ```
 
+## Using an installed eenv
+
+Install the library into a prefix, then locate it with `find_package()`:
+
+```bash
+cmake --install build/release --prefix /path/to/prefix
+```
+
+```cmake
+find_package(eenv CONFIG REQUIRED)
+target_link_libraries(my_application PRIVATE eenv::eenv)
+```
+
+Set `CMAKE_PREFIX_PATH` to the prefix when configuring your project. The target enables C++26 and reflection, and imposes no warning option.
+
 ## Basic usage 
 
 ```cpp

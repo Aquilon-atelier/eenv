@@ -14,6 +14,8 @@
 # limitations under the License.
 #
 
+# Warnings are a property of this project's own executables: they are PRIVATE so
+# that they never reach the consumers of the library.
 function(apply_project_warnings target)
     set(MSVC_WARNINGS /W4 /permissive-)
     set(CLANG_GCC_WARNINGS
@@ -28,8 +30,8 @@ function(apply_project_warnings target)
     endif()
 
     if(MSVC)
-        target_compile_options(${target} INTERFACE ${MSVC_WARNINGS})
+        target_compile_options(${target} PRIVATE ${MSVC_WARNINGS})
     elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-        target_compile_options(${target} INTERFACE ${CLANG_GCC_WARNINGS})
+        target_compile_options(${target} PRIVATE ${CLANG_GCC_WARNINGS})
     endif()
 endfunction()

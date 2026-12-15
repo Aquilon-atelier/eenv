@@ -12,6 +12,12 @@ and this project adheres to Semantic Versioning.
 - Optional `eenv/env_file.hpp`: `from_env<T>(eenv::EnvFile{path})` reads from a
   file the variables absent from the environment.
 
+### Fixed
+
+- `cmake --install` now installs the headers.
+- `eenv::eenv` no longer imposes the project's warning options, `-Werror`
+  included, on the projects which use it.
+
 ### Security
 
 - Conversion errors for `Secret<T>` fields no longer include the rejected value.
