@@ -115,20 +115,6 @@ inline bool is_env_file_key(std::string_view key) {
     return true;
 }
 
-// ASCII case-insensitive comparison of two variable names.
-inline bool equals_ignoring_case(std::string_view lhs, std::string_view rhs) {
-    const auto lower = [](char c) { return (c >= 'A' && c <= 'Z') ? static_cast<char>(c - 'A' + 'a') : c; };
-    if (lhs.size() != rhs.size()) {
-        return false;
-    }
-    for (std::size_t i = 0; i < lhs.size(); ++i) {
-        if (lower(lhs[i]) != lower(rhs[i])) {
-            return false;
-        }
-    }
-    return true;
-}
-
 // Decodes the text following '='.
 inline std::string parse_env_file_value(std::string_view text, const std::filesystem::path &path, std::size_t line) {
     const auto first = text.find_first_not_of(env_file_blanks);
