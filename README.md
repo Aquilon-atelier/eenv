@@ -36,6 +36,7 @@ The result is a valid instance of Settings.
 
 Environment variables are converted directly into typed C++ values.  
 Scoped enumerations are read by enumerator name, without any registration.  
+`std::chrono` durations are read with their unit, such as `250ms` or `2h` ([example](examples/duration_example.cpp)).  
 The user never handles strings, instead, he receive directly a ```Settings``` object.  
 
 ### Declarative
@@ -103,6 +104,7 @@ The library never returns a partially valid configuration object.
 
 [basic_example.cpp](examples/basic_example.cpp) provides an initial overview of how to declare a configuration.  
 [annotations_example.cpp](examples/annotations_example.cpp) provides additional examples of using compile-time annotations to extend a configuration.  
+[duration_example.cpp](examples/duration_example.cpp) shows how `std::chrono` durations are written and which values are rejected.  
 
 ## Installation
 

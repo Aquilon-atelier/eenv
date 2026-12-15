@@ -18,6 +18,7 @@ set(EXAMPLES
     basic_example
     annotations_example
     env_file_example
+    duration_example
 )
 
 foreach(example IN LISTS EXAMPLES)

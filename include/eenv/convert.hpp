@@ -29,11 +29,15 @@
 //
 #include <algorithm>
 #include <charconv>
+#include <chrono>
+#include <cmath>
 #include <concepts>
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <meta>
 #include <optional>
+#include <ratio>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -141,6 +145,91 @@ template <> struct Converter<bool> {
             return false;
         }
         throw ConversionError("cannot convert '" + std::string(raw) + "' to bool");
+    }
+};
+
+// Durations are a count immediately followed by a unit: ns, us, ms, s, min, h
+// or d, as in "250ms". The unit is mandatory and case-sensitive.
+//
+// With an integral representation, the count is an integer and the value must be
+// exactly representable in the target period: nothing is truncated or rounded.
+// With a floating-point representation, the count may have a decimal part.
+template <typename Rep, typename Period>
+    requires(std::integral<Rep> && !std::same_as<Rep, bool>) || std::floating_point<Rep>
+struct Converter<std::chrono::duration<Rep, Period>> {
+    using Duration = std::chrono::duration<Rep, Period>;
+
+    static Duration convert([[maybe_unused]] std::string_view field, std::string_view raw) {
+        const auto split = raw.find_first_of("abcdefghijklmnopqrstuvwxyz");
+        if (split == std::string_view::npos) {
+            fail(raw, "missing unit, expected one of: ns, us, ms, s, min, h, d");
+        }
+        const std::string_view count = raw.substr(0, split);
+        const std::string_view unit = raw.substr(split);
+
+        if (unit == "ns") {
+            return scale<std::nano>(count, raw);
+        }
+        if (unit == "us") {
+            return scale<std::micro>(count, raw);
+        }
+        if (unit == "ms") {
+            return scale<std::milli>(count, raw);
+        }
+        if (unit == "s") {
+            return scale<std::ratio<1>>(count, raw);
+        }
+        if (unit == "min") {
+            return scale<std::chrono::minutes::period>(count, raw);
+        }
+        if (unit == "h") {
+            return scale<std::chrono::hours::period>(count, raw);
+        }
+        if (unit == "d") {
+            return scale<std::ratio<86400>>(count, raw);
+        }
+        fail(raw, "unknown unit, expected one of: ns, us, ms, s, min, h, d");
+    }
+
+  private:
+    [[noreturn]] static void fail(std::string_view raw, std::string_view reason) {
+        throw ConversionError("cannot convert '" + std::string(raw) + "' to a duration: " + std::string(reason));
+    }
+
+    // Converts `count`, expressed in Unit, to the target period.
+    template <typename Unit> static Duration scale(std::string_view count, std::string_view raw) {
+        // Target ticks per Unit, as a reduced fraction.
+        using Factor = std::ratio_divide<Unit, Period>;
+        using Count = std::conditional_t<std::floating_point<Rep>, Rep, std::intmax_t>;
+
+        Count value{};
+        const auto *end = count.data() + count.size();
+        const auto [ptr, ec] = std::from_chars(count.data(), end, value);
+        if (ec == std::errc::result_out_of_range) {
+            fail(raw, "value out of range");
+        }
+        if (ec != std::errc{} || ptr != end) {
+            fail(raw, "invalid number");
+        }
+
+        if constexpr (std::floating_point<Rep>) {
+            const Rep ticks = value * static_cast<Rep>(Factor::num) / static_cast<Rep>(Factor::den);
+            if (!std::isfinite(ticks)) {
+                fail(raw, "value out of range");
+            }
+            return Duration{ticks};
+        } else {
+            // The fraction is reduced: the result is whole only if the count is
+            // a multiple of the denominator.
+            if (value % Factor::den != 0) {
+                fail(raw, "value would lose precision");
+            }
+            Rep ticks{};
+            if (__builtin_mul_overflow(value / Factor::den, Factor::num, &ticks)) {
+                fail(raw, "value out of range");
+            }
+            return Duration{ticks};
+        }
     }
 };
 
