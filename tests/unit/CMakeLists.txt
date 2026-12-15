@@ -25,6 +25,7 @@ add_executable(${PROJECT_NAME}_unit_tests
     range_double_test.cpp
     range_floating_point_test.cpp
     constraints_test.cpp
+    secret_redaction_test.cpp
 )
 
 target_link_libraries(${PROJECT_NAME}_unit_tests
