@@ -7,6 +7,11 @@ and this project adheres to Semantic Versioning.
 
 ## [Unreleased]
 
+### Security
+
+- Conversion errors for `Secret<T>` fields no longer include the rejected value.
+  The error names the field and the expected type only.
+
 ## [1.0.0] - 2026-08-01
 
 ### Added

@@ -23,6 +23,19 @@ struct Settings
 
 The wrapped value behaves like its underlying type during loading and validation, while formatting and diagnostic utilities automatically redact its contents.  
 
+### Errors on secret fields
+
+When the value of a `Secret<T>` field cannot be converted, the error reported by `from_env()` names the field and the expected type, never the value:
+
+```text
+settings validation failed (1 error(s)):
+  - api_pin: cannot convert secret value to int
+```
+
+This also applies to a custom `Converter<T>`: the message of any `std::exception` it throws for a secret field is discarded. `std::bad_alloc` propagates unchanged.
+
+Two cases are outside the library's control. A custom converter must not log the value itself, and it must only throw types derived from `std::exception`.
+
 ---
 
 ## Range<T, Min, Max>

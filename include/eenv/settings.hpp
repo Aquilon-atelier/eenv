@@ -47,7 +47,9 @@
 //
 
 #include <cstdlib>
+#include <exception>
 #include <meta>
+#include <new>
 #include <optional>
 #include <string>
 
@@ -88,8 +90,31 @@ inline std::optional<std::string> read_env(const std::string &name) {
     return std::nullopt;
 }
 
+// Name of the type a field expects, as reported by reflection. The spelling
+// is implementation-defined. std::optional<U> is reported as U.
+template <typename T> consteval const char *expected_type_name() {
+    if constexpr (is_optional_v<T>) {
+        return expected_type_name<optional_inner_t<T>>();
+    } else {
+        return std::define_static_string(std::meta::display_string_of(^^T));
+    }
+}
+
+// Error message for a Secret<T> field. It is built from the type alone so that
+// no part of the rejected value can reach it.
+template <typename T> std::string redacted_conversion_message() {
+    static constexpr const char *type_name = expected_type_name<T>();
+    return std::string("cannot convert secret value to ") + type_name;
+}
+
 } // namespace detail
 
+// Loads a T from the environment. Every rejected field is reported in a single
+// SettingsError.
+//
+// For a Secret<T> field the error names the field and the expected type only:
+// the text of any std::exception raised while converting it is discarded,
+// std::bad_alloc excepted, which propagates unchanged.
 template <typename T> T from_env() {
     T result{};
     std::vector<FieldError> errors;
@@ -156,7 +181,24 @@ template <typename T> T from_env() {
                 result.[:member:] = Converter<MemberType>::convert(field_name, *raw);
             }
         } catch (const ConversionError &e) {
-            errors.push_back(FieldError{std::string(field_name), e.what()});
+            if constexpr (is_secret_v<MemberType>) {
+                // e.what() may embed the raw value: never forward it.
+                errors.push_back(FieldError{std::string(field_name),
+                                            detail::redacted_conversion_message<secret_inner_t<MemberType>>()});
+            } else {
+                errors.push_back(FieldError{std::string(field_name), e.what()});
+            }
+        } catch (const std::bad_alloc &) {
+            throw;
+        } catch (const std::exception &) {
+            // A user-provided Converter may throw another type whose message
+            // quotes the value.
+            if constexpr (is_secret_v<MemberType>) {
+                errors.push_back(FieldError{std::string(field_name),
+                                            detail::redacted_conversion_message<secret_inner_t<MemberType>>()});
+            } else {
+                throw;
+            }
         }
     }
 
