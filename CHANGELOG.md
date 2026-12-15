@@ -7,6 +7,8 @@ and this project adheres to Semantic Versioning.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-15
+
 ### Added
 
 - `std::chrono::duration` fields, written with a unit (`250ms`, `2h`).
@@ -19,6 +21,12 @@ and this project adheres to Semantic Versioning.
 - `cmake --install` now installs the headers.
 - `eenv::eenv` no longer imposes the project's warning options, `-Werror`
   included, on the projects which use it.
+
+### Changed
+
+- The CMake option enabling ThreadSanitizer is now consistently named
+  `EENV_ENABLE_THREAD_SANITIZER`. The build tested another name than the one
+  declared, so setting the declared option had no effect.
 
 ### Security
 

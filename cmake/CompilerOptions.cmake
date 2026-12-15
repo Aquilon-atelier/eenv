@@ -49,7 +49,7 @@ function(apply_project_compiler_options target)
         endif()
 
 
-        if(${PROJECT_NAME_UPPER}_ENABLE_THREAD_SANITIZERS)
+        if(${PROJECT_NAME_UPPER}_ENABLE_THREAD_SANITIZER)
 
             # ThreadSanitizer
             target_compile_options(
