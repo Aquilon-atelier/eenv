@@ -76,6 +76,18 @@ Examples include:
 
 [Basic example](examples/basic_example.cpp) and [Utility types](docs/utility_types.md) for details.
 
+### Environment file
+
+For development, the variables absent from the environment can be read from a file named by the caller.
+
+```c++
+#include "eenv/env_file.hpp"
+
+auto settings = eenv::from_env<Settings>(eenv::EnvFile{"dev.env"});
+```
+
+[Example](examples/env_file_example.cpp) and [Environment file](docs/env_file.md) for the precedence and syntax rules.
+
 ## Validation
 
 Validation is performed in two stages:  
