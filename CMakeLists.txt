@@ -17,7 +17,7 @@
 cmake_minimum_required(VERSION 4.0.0)
 
 project(eenv
-    VERSION 1.0.0
+    VERSION 1.1.0
     DESCRIPTION "Extended Environment settings"
     LANGUAGES CXX
 )
