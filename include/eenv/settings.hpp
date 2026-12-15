@@ -107,6 +107,17 @@ template <typename T> std::string redacted_conversion_message() {
     return std::string("cannot convert secret value to ") + type_name;
 }
 
+// Fallback that supplies no value: the environment is the only source.
+struct NoFallback {
+    std::optional<std::string> operator()(const std::string &, bool) const { return std::nullopt; }
+};
+
+// Common implementation of from_env(). `fallback(name, case_sensitive)` is
+// consulted for the variables absent from the environment, before any default
+// value. A ConversionError it throws is reported against the field as is, so
+// its message must not contain a value.
+template <typename T, typename Fallback> T load_settings(const Fallback &fallback);
+
 } // namespace detail
 
 // Loads a T from the environment. Every rejected field is reported in a single
@@ -115,7 +126,11 @@ template <typename T> std::string redacted_conversion_message() {
 // For a Secret<T> field the error names the field and the expected type only:
 // the text of any std::exception raised while converting it is discarded,
 // std::bad_alloc excepted, which propagates unchanged.
-template <typename T> T from_env() {
+template <typename T> T from_env() { return detail::load_settings<T>(detail::NoFallback{}); }
+
+namespace detail {
+
+template <typename T, typename Fallback> T load_settings(const Fallback &fallback) {
     T result{};
     std::vector<FieldError> errors;
 
@@ -148,8 +163,18 @@ template <typename T> T from_env() {
         auto raw = get_env(env_name.c_str(), case_sensitive);
 #else
         const std::string env_name = detail::to_env_name(field_name);
+        const bool case_sensitive = true;
         auto raw = detail::read_env(env_name);
 #endif
+
+        if (!raw) {
+            try {
+                raw = fallback(env_name, case_sensitive);
+            } catch (const ConversionError &e) {
+                errors.push_back(FieldError{std::string(field_name), e.what()});
+                continue;
+            }
+        }
 
         if (!raw) {
 #if defined(EENV_HAS_ANNOTATIONS)
@@ -208,5 +233,7 @@ template <typename T> T from_env() {
 
     return result;
 }
+
+} // namespace detail
 
 } // namespace eenv
