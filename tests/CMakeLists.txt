@@ -16,6 +16,10 @@
 
 add_subdirectory(unit)
 
+if(EENV_INSTALL)
+    add_subdirectory(install)
+endif()
+
 if(EENV_BUILD_STRESS_TESTS)
     add_subdirectory(stress)
 endif()
