@@ -10,6 +10,48 @@ Unlike compile-time annotations, utility types are part of the declared C++ type
 | `Secret<T>`           | Marks a value as sensitive. The underlying value participates normally in loading and validation but is hidden by formatting and diagnostic utilities. |
 | `Range<T, Min, Max>`  | Constrains a value to a compile-time range. Loading fails if the converted value falls outside the specified bounds. |
 
+## Durations
+
+A field of type `std::chrono::duration` (`std::chrono::milliseconds`, `std::chrono::seconds`, ...) is written in the environment as a number followed by a unit, with nothing in between.
+
+```cpp
+struct Settings
+{
+    std::chrono::milliseconds timeout{250};   // used when TIMEOUT is not set
+};
+```
+
+```text
+TIMEOUT=2s       ->  timeout == 2000 ms
+TIMEOUT=500ms    ->  timeout == 500 ms
+(not set)        ->  timeout == 250 ms
+```
+
+The unit says what the number means, whatever the type of the field: `2s` is two seconds even if the field counts milliseconds.
+
+| Unit | Meaning |
+| :--- | :------ |
+| `ns` `us` `ms` | nanoseconds, microseconds, milliseconds |
+| `s` `min` `h` `d` | seconds, minutes, hours, days |
+
+The unit is mandatory, even for zero (`0s`), and written in lower case. Several units in one value, such as `1h30min`, are not accepted: write `90min`.
+
+The value must convert exactly to the type of the field. Nothing is rounded, so some values are rejected:
+
+| Value read by a `std::chrono::milliseconds` field | Result |
+| :------------------------------------------------ | :----- |
+| `2s` | 2000 ms |
+| `2000us` | 2 ms |
+| `30` | error: missing unit |
+| `1500us` | error: would lose precision (1.5 ms) |
+| `1.5s` | error: invalid number |
+
+A decimal number is only accepted by a floating-point field, such as `std::chrono::duration<double>` (`1.5s` gives 1.5). A value too large for the type of the field is also an error.
+
+A variable written as a bare number by another program, such as systemd's `WATCHDOG_USEC`, cannot be read as a duration: read it as an integer. `Range` does not accept durations.
+
+---
+
 ## Enumerations
 
 A scoped enumeration needs no registration: the value is the name of an enumerator.
